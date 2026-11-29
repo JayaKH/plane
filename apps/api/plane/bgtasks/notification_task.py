@@ -450,6 +450,21 @@ def notifications(
                             )
                         )
 
+                    # Send a WhatsApp notification for a new assignee
+                    issue_new_identifier = str(issue_activity.get("new_identifier")) if issue_activity.get("new_identifier") else None
+                    if (
+                        issue_activity.get("field") == "assignees"
+                        and issue_new_identifier is not None
+                        and issue_new_identifier == str(subscriber)
+                        and issue_new_identifier != str(actor_id)
+                    ):
+                        issue_identifier = f"*{issue.project.identifier}-{issue.sequence_id}* ({issue.name})"
+                        send_whatsapp_notification.delay(
+                            issue_id=str(issue_id),
+                            receiver_id=str(subscriber),
+                            message=f"You have been assigned in the issue {issue_identifier}",
+                        )
+
             # -------------------------------------------------------------------------------------------------------- #
 
             # Add Mentioned as Issue Subscribers
