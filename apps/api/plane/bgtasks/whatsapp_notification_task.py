@@ -192,11 +192,11 @@ def send_whatsapp_notification(
                 base_url = (base_api or os.environ.get("WEB_URL")).strip().rstrip("/")
 
                 issue = Issue.objects.get(pk=issue_id)
-                workspace_slug = str(issue.project.workspace.slug)
-                project_id = str(issue.project.id)
-
-                if base_url and workspace_slug and project_id:
-                    issue_link = f"{base_url}/{workspace_slug}/projects/{project_id}/issues/{issue_id}"
+                workspace_slug = str(issue.project.workspace.slug) if issue.project.workspace.slug else ""
+                issue_identifier = f"{issue.project.identifier}-{issue.sequence_id}" if issue.project and issue.project.identifier else ""
+                
+                if base_url and workspace_slug and issue_identifier:
+                    issue_link = f"{base_url}/{workspace_slug}/browse/{issue_identifier}/"
                     if issue_link not in notification_text:
                         notification_text = f"{notification_text}\n\n{issue_link}"
             except Exception as e:
