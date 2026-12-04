@@ -9,6 +9,7 @@ from uuid import UUID
 
 
 # Module imports
+from plane.bgtasks.notification_text import comment_to_plain_text, mention_in_comment_message
 from plane.db.models import (
     IssueMention,
     IssueSubscriber,
@@ -154,7 +155,9 @@ def get_new_comment_mentions(new_value, old_value):
     return new_mentions
 
 
-def create_mention_notification(project, notification_comment, issue, actor_id, mention_id, issue_id, activity):
+def create_mention_notification(
+    project, notification_comment, issue, actor_id, mention_id, issue_id, activity, comment_message=None
+):
     return Notification(
         workspace=project.workspace,
         sender="in_app:issue_activities:mentioned",
@@ -180,6 +183,7 @@ def create_mention_notification(project, notification_comment, issue, actor_id, 
                 "actor": str(activity.get("actor_id")),
                 "new_value": str(activity.get("new_value")),
                 "old_value": str(activity.get("old_value")),
+                "comment_message": comment_message,
                 "old_identifier": (str(activity.get("old_identifier")) if activity.get("old_identifier") else None),
                 "new_identifier": (str(activity.get("new_identifier")) if activity.get("new_identifier") else None),
             },
@@ -466,14 +470,21 @@ def notifications(
                 if mention_id != actor_id:
                     preference = UserNotificationPreference.objects.get(user_id=mention_id)
                     for issue_activity in issue_activities_created:
+                        comment_message = None
+                        if issue_activity.get("issue_comment") is not None:
+                            comment_message = comment_to_plain_text(issue_activity.get("new_value"))
+                        notification_comment = mention_in_comment_message(
+                            actor.display_name, issue.name, comment_message
+                        )
                         notification = create_mention_notification(
                             project=project,
                             issue=issue,
-                            notification_comment=f"{actor.display_name} has mentioned you in a comment in issue {issue.name}",  # noqa: E501
+                            notification_comment=notification_comment,
                             actor_id=actor_id,
                             mention_id=mention_id,
                             issue_id=issue_id,
                             activity=issue_activity,
+                            comment_message=comment_message,
                         )
 
                         # check for email notifications
